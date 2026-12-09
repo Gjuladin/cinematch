@@ -48,6 +48,8 @@ Each catalog film is represented by its genres, director, actors and overview. C
 
 **Your taste** counts favorite genres, directors and actors from positively weighted films. **Compare tastes** takes a second export, calculates cosine similarity between two preference vectors, and shows films both people rated at least four stars. The percentage is a content-based match indicator, not a calibrated probability of agreement. Empty profiles get a neutral catalog order until ratings are supplied.
 
+Watchlist titles outside the local catalog remain visible in **Watchlist** with a metadata-needed label. Use **Show entire watchlist** to see every imported title. These entries cannot receive a tailored match score until metadata is available.
+
 ## Test and develop
 
 ```bash

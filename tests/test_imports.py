@@ -51,3 +51,13 @@ def test_prefixed_watchlist_filename_is_not_watched_history():
 def test_invalid_rating_text_is_rejected():
     with pytest.raises(ImportErrorUser, match="rating"):
         load_letterboxd(b"Name,Year,Rating\nArrival,2016,excellent\n", "ratings.csv")
+
+
+def test_zip_ignores_deleted_and_orphaned_activity():
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("ratings.csv", "Name,Year,Rating\nArrival,2016,5\n")
+        archive.writestr("deleted/diary.csv", "Name,Year,Rating\nRemoved Film,2001,4\n")
+        archive.writestr("orphaned/diary.csv", "Name,Year,Rating\nUnavailable Film,2002,4\n")
+    result = load_letterboxd(buffer.getvalue(), "letterboxd.zip")
+    assert result.title.tolist() == ["Arrival"]

@@ -113,11 +113,18 @@ def film_card(movie: pd.Series, token: str, index: int):
         st.image(poster, width="stretch", alt=f"Poster for {movie.title}")
     else:
         st.markdown(f'<div class="poster-fallback">{title}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="film-title">{title}</div><div class="film-meta">{int(movie.year)} · {safe(str(movie.genres).replace("|", " / "))} · {movie.score:.0f}% match</div><div class="film-reason">{safe(movie.reason)}</div>', unsafe_allow_html=True)
+    genres = movie.genres or (details or {}).get("genres", "")
+    has_metadata = bool(genres or movie.director or movie.actors or movie.overview or (details or {}).get("overview"))
+    meta = [str(int(movie.year))] if int(movie.year) else []
+    if genres:
+        meta.append(str(genres).replace("|", " / "))
+    meta.append(f"{movie.score:.0f}% match" if has_metadata else "Metadata needed")
+    st.markdown(f'<div class="film-title">{title}</div><div class="film-meta">{safe(" · ".join(meta))}</div><div class="film-reason">{safe(movie.reason)}</div>', unsafe_allow_html=True)
     overview = (details or {}).get("overview") or movie.overview
     with st.expander("About this film"):
-        st.write(overview)
-        st.caption(f"Directed by {str(movie.director).replace('|', ', ')} · Featuring {str(movie.actors).replace('|', ', ')}")
+        st.write(overview or "No description in the local catalog. Add a TMDB token for live details.")
+        if movie.director or movie.actors:
+            st.caption(f"Directed by {str(movie.director).replace('|', ', ')} · Featuring {str(movie.actors).replace('|', ', ')}")
         trailer = usable_url((details or {}).get("trailer_url")) or usable_url(movie.get("trailer_url"))
         if trailer:
             st.link_button("Watch trailer ↗", trailer, key=f"trailer-{index}")
@@ -193,7 +200,8 @@ with discovery:
 with watchlist:
     st.header("Already on your radar")
     st.markdown('<div class="section-note">Your watchlist, sorted by how closely each film matches your taste.</div>', unsafe_allow_html=True)
-    film_grid(recommend(movies, profile, watchlist_only=True, limit=24), token)
+    show_all = st.checkbox("Show entire watchlist")
+    film_grid(recommend(movies, profile, watchlist_only=True, limit=len(profile) if show_all else 24), token)
 
 with taste:
     st.header("Your cinematic DNA")

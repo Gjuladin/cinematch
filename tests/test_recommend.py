@@ -29,6 +29,13 @@ def test_watchlist_only_filters_unseen_and_low_ratings_do_not_help():
     assert result.title.tolist() == ["Contact"]
 
 
+def test_watchlist_keeps_imported_titles_outside_demo_catalog():
+    user = profile([("Arrival", 2016, 5.0, True, False), ("Uncatalogued Film", 2020, None, False, True)])
+    result = recommend(CATALOG, user, watchlist_only=True)
+    assert result.title.tolist() == ["Uncatalogued Film"]
+    assert "metadata" in result.iloc[0].reason.lower()
+
+
 def test_empty_history_has_deterministic_fallback():
     result = recommend(CATALOG, profile([]))
     assert len(result) == 4

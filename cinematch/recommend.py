@@ -88,6 +88,15 @@ def recommend(catalog: pd.DataFrame, profile: pd.DataFrame, watchlist_only: bool
     movies = _catalog(catalog)
     if movies.empty:
         return movies.assign(score=pd.Series(dtype=float), reason=pd.Series(dtype=str))
+    if watchlist_only and not profile.empty:
+        pending = profile.loc[profile["watchlist"].astype(bool), ["title", "year"]].copy()
+        pending["year"] = pd.to_numeric(pending["year"], errors="coerce").fillna(0).astype(int)
+        pending["key"] = pending["title"].str.casefold() + "|" + pending["year"].astype(str)
+        pending = pending.loc[~pending["key"].isin(movies["key"])]
+        if not pending.empty:
+            for column in ("genres", "director", "actors", "overview"):
+                pending[column] = ""
+            movies = _catalog(pd.concat([movies, pending.drop(columns="key")], ignore_index=True))
     matches = _matched(movies, profile)
     seen = set(matches.loc[matches["watched"].astype(bool) | matches["rating"].notna(), "key"])
     allowed = set(matches.loc[matches["watchlist"].astype(bool), "key"]) if watchlist_only else None
@@ -105,6 +114,8 @@ def recommend(catalog: pd.DataFrame, profile: pd.DataFrame, watchlist_only: bool
     fav = favorites(catalog, profile)
 
     def reason(row):
+        if not any((row.genres, row.director, row.actors, row.overview)):
+            return "Metadata unavailable for a tailored match"
         for genre in _parts(row.genres):
             if genre in fav["genres"]:
                 return f"Matches your interest in {genre.lower()}"

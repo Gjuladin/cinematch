@@ -55,7 +55,12 @@ def load_letterboxd(data: bytes, filename: str) -> pd.DataFrame:
     if filename.lower().endswith(".zip"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
-                members = [member for member in archive.infolist() if PurePosixPath(member.filename).name.lower() in SUPPORTED]
+                members = [
+                    member for member in archive.infolist()
+                    if PurePosixPath(member.filename).name.lower() in SUPPORTED
+                    and len(PurePosixPath(member.filename).parts) <= 2
+                    and not any(part.lower() in {"deleted", "orphaned"} for part in PurePosixPath(member.filename).parts[:-1])
+                ]
                 if not members:
                     raise ImportErrorUser("The ZIP needs ratings.csv, watched.csv, diary.csv or watchlist.csv.")
                 if sum(member.file_size for member in members) > MAX_UNCOMPRESSED_BYTES:
