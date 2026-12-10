@@ -8,3 +8,5 @@ __pycache__/
 coverage.xml
 .coverage
 htmlcov/
+data/*.sqlite3
+data/*.sqlite3-*

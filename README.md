@@ -1,6 +1,8 @@
 # CineMatch
 
-**Find your next favorite film from the movies you already love.** CineMatch is a local Streamlit app that reads your Letterboxd export, builds a content profile from your ratings and viewing history, and ranks unseen films with TF-IDF and cosine similarity. Its dark interface includes a watchlist queue, taste summary, and two-person comparison. A free TMDB read access token unlocks official posters, current descriptions, credits, and trailer links.
+**Find your next favorite film from the movies you already love.** CineMatch is a local Streamlit app that reads your Letterboxd export, builds a content profile from your ratings and viewing history, and ranks unseen films with TF-IDF and cosine similarity. Its dark interface includes poster images, a watchlist queue, taste summary, and two-person comparison. A TMDB read access token adds official posters, current descriptions, credits, and trailer links.
+
+Create a local CineMatch account to keep your Letterboxd history and watchlist between visits. Passwords are stored as salted PBKDF2 hashes; imported movie data lives in `data/cinematch.sqlite3` on this device. The database is ignored by Git. This local account system is intended for a single-device personal app, not a public multi-user deployment.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white) ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -27,7 +29,7 @@ Open the local URL printed by Streamlit, normally `http://localhost:8501`. The i
    TMDB_READ_ACCESS_TOKEN=your_read_access_token
    ```
 
-3. Restart Streamlit. CineMatch will fetch posters, descriptions, credits and YouTube trailer links when TMDB has them. It also enriches imported watched or rated titles missing from the bundled catalog, up to 30 films per session. Without a token, the curated 40-film demo catalog and generated title cards remain fully usable.
+3. Restart Streamlit. CineMatch will fetch posters, descriptions, credits and YouTube trailer links when TMDB has them. It also enriches imported watched or rated titles missing from the bundled catalog, up to 30 films per session. Without a token, CineMatch looks up matching film article images through [Wikipedia's page-image API](https://www.mediawiki.org/wiki/API:Pageimages). A title card appears when no matching image is available.
 
 The token stays in your local `.env`, which Git ignores. CineMatch makes read-only requests to TMDB. [TMDB documents its search → details flow](https://developer.themoviedb.org/docs/search-and-query-for-details), [image URLs](https://developer.themoviedb.org/docs/image-basics), and [combined detail requests](https://developer.themoviedb.org/docs/append-to-response).
 
@@ -40,7 +42,7 @@ In the sidebar select **My Letterboxd files**, then upload either:
 
 Get the ZIP from Letterboxd account settings. [Letterboxd describes the export as a ZIP of CSV documents](https://support.letterboxd.com/hc/en-us/articles/15179196880911-Can-I-get-a-copy-of-my-account-data). Ratings are expected on Letterboxd's 0.5–5 star scale. CineMatch merges duplicate films across files; a watched or rated film is not suggested again. Unmatched titles remain visible in **Your taste**; TMDB enrichment lets them contribute to matching when a token is configured.
 
-Uploads are processed in memory in the running Streamlit session. There is no database or account system. The app limits uploads to 20 MB and relevant uncompressed ZIP content to 50 MB. If you host CineMatch publicly, the server operator controls that hosting environment; use your own machine for private exports.
+The app limits uploads to 20 MB and relevant uncompressed ZIP content to 50 MB. When artwork is shown, CineMatch sends the film title and year to Wikipedia's public API, or to TMDB when configured; it does not send the whole export. Imported profile rows are saved to a local SQLite database for the signed-in account. If you host CineMatch publicly, the server operator controls that hosting environment; use your own machine for private exports.
 
 ## What the recommendations mean
 
@@ -57,13 +59,14 @@ python -m pytest -q
 streamlit run app.py
 ```
 
-Tests cover ZIP and CSV normalization, invalid inputs, recommendation ranking and watchlist filtering, taste comparison, TMDB response handling, and a Streamlit smoke test. TMDB requests are represented by a fake HTTP session in tests, so no key or network is needed to run them.
+Tests cover ZIP and CSV normalization, invalid inputs, recommendation ranking and watchlist filtering, taste comparison, TMDB and Wikipedia response handling, and a Streamlit smoke test. Network responses are represented by fake HTTP sessions in tests, so no key or network is needed to run them.
 
 ## Project layout
 
 ```text
 app.py                  Streamlit pages and UI
 cinematch/imports.py    Letterboxd ZIP/CSV parsing and merging
+cinematch/posters.py    Wikipedia poster lookup when no TMDB token is set
 cinematch/recommend.py  TF-IDF ranking and taste comparison
 cinematch/tmdb.py       TMDB metadata client
 data/                   Curated demo catalog and sample exports
@@ -75,9 +78,9 @@ tests/                  Automated tests
 
 - The bundled catalog is intentionally small. For large-scale discovery, supply a larger film CSV with the same `title,year,genres,director,actors,overview` columns and configure TMDB for metadata.
 - An imported title that is absent from the catalog contributes to recommendation vectors only after TMDB resolves it. Film matching uses title and year, or title alone when the export omits the year.
-- Trailer links depend on TMDB listing an available YouTube trailer. Poster/title cards remain readable when artwork is unavailable.
+- Trailer links depend on TMDB listing an available YouTube trailer. Wikipedia artwork requires an internet connection, and some film articles have no suitable image. Poster thumbnails may have separate copyright restrictions; CineMatch links to their source articles and does not bundle image files.
 
-Movie data and imagery are provided by TMDB when configured. CineMatch is not endorsed or certified by TMDB. Letterboxd is a trademark of its respective owner; this app is an independent project.
+Movie data and imagery are provided by TMDB when configured. Fallback artwork links to Wikipedia articles. CineMatch is not endorsed or certified by TMDB. Letterboxd is a trademark of its respective owner; this app is an independent project.
 
 ## License
 
