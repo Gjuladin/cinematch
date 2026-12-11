@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 286 52" role="img" aria-labelledby="title desc">
   <title id="title">CineMatch</title>
-  <desc id="desc">An orange cinema C framing a blue play symbol, with a green match spark.</desc>
-  <path d="M54 17a26 26 0 1 0 0 38" fill="none" stroke="#ff9b54" stroke-width="10" stroke-linecap="round"/>
-  <path d="M31 26c0-2 2.2-3.3 3.9-2.3l18.3 10.7a2.7 2.7 0 0 1 0 4.6L34.9 49.7C33.2 50.7 31 49.4 31 47.4z" fill="#42c4ef"/>
-  <path d="M64 4.5 66.5 10l5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z" fill="#00d889"/>
-  <text x="83" y="46" fill="#f2f5f6" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="700" letter-spacing="-1.5">Cine<tspan fill="#ff9b54">Match</tspan></text>
+  <desc id="desc">CineMatch wordmark with a simple film frame mark.</desc>
+  <rect x="2" y="5" width="42" height="42" rx="3" fill="none" stroke="#db7951" stroke-width="2"/>
+  <path d="M19 16h9a10 10 0 1 1 0 20h-9" fill="none" stroke="#f1eee8" stroke-width="3" stroke-linecap="square"/>
+  <circle cx="9" cy="12" r="1.4" fill="#db7951"/><circle cx="9" cy="40" r="1.4" fill="#db7951"/>
+  <text x="56" y="36" fill="#f1eee8" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="400" letter-spacing="-.8">Cine<tspan fill="#db7951">Match</tspan></text>
 </svg>
