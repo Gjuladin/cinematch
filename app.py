@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import html
 import os
+import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -199,7 +201,7 @@ def pills(items: list[str]):
 token = os.getenv("TMDB_READ_ACCESS_TOKEN", "").strip()
 db_path = default_db_path()
 cookie_manager = stx.CookieManager(key="cinematch-auth-cookie")
-session_token = cookie_manager.get("cinematch_session")
+session_token = st.context.cookies.get("cinematch_session") or cookie_manager.get("cinematch_session")
 if "user_id" not in st.session_state:
     st.session_state.user_id = session_user(db_path, session_token)
     if st.session_state.user_id:
@@ -226,7 +228,9 @@ if not st.session_state.user_id:
                         st.session_state.user_id, st.session_state.username = user_id, username.strip()
                         if remember:
                             session_token = create_session(db_path, user_id)
-                            cookie_manager.set("cinematch_session", session_token, max_age=60 * 60 * 24 * 30, same_site="lax", key="set-login-cookie")
+                            cookie_manager.set("cinematch_session", session_token, expires_at=datetime.now() + timedelta(days=30), max_age=60 * 60 * 24 * 30, same_site="lax", key="set-login-cookie")
+                            # CookieManager writes in the browser asynchronously; allow it to finish before rerun.
+                            time.sleep(0.2)
                         st.rerun()
                     st.error("Username or password is incorrect.")
             with signup:
@@ -239,7 +243,8 @@ if not st.session_state.user_id:
                         st.session_state.user_id = register(db_path, new_username, new_password)
                         st.session_state.username = new_username.strip()
                         session_token = create_session(db_path, st.session_state.user_id)
-                        cookie_manager.set("cinematch_session", session_token, max_age=60 * 60 * 24 * 30, same_site="lax", key="set-register-cookie")
+                        cookie_manager.set("cinematch_session", session_token, expires_at=datetime.now() + timedelta(days=30), max_age=60 * 60 * 24 * 30, same_site="lax", key="set-register-cookie")
+                        time.sleep(0.2)
                         st.rerun()
                     except ValueError as exc:
                         st.error(str(exc))
