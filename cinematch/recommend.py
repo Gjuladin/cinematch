@@ -73,6 +73,17 @@ def _preference_vector(catalog: pd.DataFrame, profile: pd.DataFrame, matrix):
     return np.asarray(matrix[indices].multiply(np.asarray(weights)[:, None]).sum(axis=0)).ravel() / sum(abs(w) for w in weights)
 
 
+def profile_signals(catalog: pd.DataFrame, profile: pd.DataFrame) -> dict[str, int]:
+    """Count history entries that can actually contribute to the catalog taste vector."""
+    matched = _matched(_catalog(catalog), profile)
+    weights = matched.apply(_weight, axis=1) if not matched.empty else pd.Series(dtype=float)
+    return {
+        "matched": int((weights != 0).sum()),
+        "liked": int((weights > 0).sum()),
+        "disliked": int((weights < 0).sum()),
+    }
+
+
 def favorites(catalog: pd.DataFrame, profile: pd.DataFrame, limit: int = 3) -> dict[str, list[str]]:
     """Return ranked genres, directors and actors from liked films."""
     movies = _catalog(catalog)

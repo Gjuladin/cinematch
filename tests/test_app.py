@@ -12,6 +12,8 @@ def test_sample_app_renders_all_main_sections():
         app.session_state["user_id"] = 999
         app.session_state["username"] = "sample"
         app.run()
+        app.sidebar.radio[0].set_value("Sample profile").run()
+        app.button[0].click().run()
     assert not app.exception
     assert any("Your movie profile" in item.label for item in app.sidebar.radio)
     assert len(app.tabs) == 4

@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 from cinematch.accounts import default_db_path, load_profile, login, register, save_profile
 from cinematch.imports import ImportErrorUser, combine_profiles, load_letterboxd
 from cinematch.posters import find_poster, find_posters
-from cinematch.recommend import compare_tastes, favorites, recommend
+from cinematch.recommend import compare_tastes, favorites, profile_signals, recommend
 from cinematch.tmdb import TMDBClient, TMDBError, usable_url
 
 
@@ -64,6 +64,7 @@ div[data-testid="stImage"] img { width:100%!important; height:100%!important; ob
 .section-note { color:var(--muted); margin-bottom:.7rem; font-size:.91rem; }
 .taste-pill { display:inline-block; color:#e9e5dc; border:1px solid #55504a; background:#292827; padding:.32rem .66rem; border-radius:2px; margin:.2rem .3rem .2rem 0; font-size:.82rem; }
 div.stButton > button, div.stLinkButton > a { border-radius:4px; }
+div.stButton > button[kind="primary"] { background:var(--accent); border:1px solid var(--accent); color:#171819; font-weight:750; min-height:3rem; }
 div[data-baseweb="tab-list"] { gap:.4rem; border-bottom:1px solid var(--line); }
 button[role="tab"] { font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.78rem; }
 button[role="tab"][aria-selected="true"] { color:var(--accent)!important; }
@@ -275,18 +276,30 @@ if discovery.open:
         st.markdown('<div class="section-note">TF-IDF turns each film’s genres, director, cast, and plot into weighted features. Cosine similarity compares those features with your rating-weighted taste profile. High ratings pull matches closer; low ratings push them away.</div>', unsafe_allow_html=True)
         if source == "Import Letterboxd files" and profile.empty:
             st.info("Import your Letterboxd export from the sidebar to train your personal recommendations.")
-        rated_count = int(profile["rating"].notna().sum()) if not profile.empty else 0
-        watched_unrated = int((profile["watched"].astype(bool) & profile["rating"].isna()).sum()) if not profile.empty else 0
+        signals = profile_signals(movies, profile)
         learned = st.columns(3)
-        for column, value, label in zip(learned, [rated_count, watched_unrated, len(movies)], ["Rated films shaping your taste", "Watched films adding context", "Candidate films in this model"]):
+        for column, value, label in zip(learned, [signals["matched"], signals["liked"], len(movies)], ["History films matched to catalog", "Positive rating signals", "Candidate films to rank"]):
             with column:
                 st.markdown(f'<div class="metric"><b>{value}</b><span>{label}</span></div>', unsafe_allow_html=True)
         genre_options = sorted({part.strip() for value in movies["genres"] for part in str(value).split("|") if part.strip()})
         selected_genre = st.selectbox("Filter by genre", ["All genres"] + genre_options)
-        results = recommend(movies, profile)
-        if selected_genre != "All genres":
-            results = results[results["genres"].str.contains(selected_genre, regex=False)]
-        film_grid(results.head(12), token)
+        profile_key = tuple(tuple(str(value) for value in row) for row in profile[["title", "year", "rating", "watched", "watchlist"]].itertuples(index=False, name=None)) if not profile.empty else ()
+        if st.session_state.get("recommendation_profile_key") != profile_key:
+            st.session_state["recommendations_requested"] = False
+            st.session_state["recommendation_profile_key"] = profile_key
+        if st.button("Recommend movies", type="primary", disabled=signals["matched"] == 0, key="recommend-movies"):
+            st.session_state["recommendations_requested"] = True
+        if signals["matched"] == 0:
+            st.info("The model needs rated or watched films that match movies in its catalog. Import a Letterboxd ratings or watched export, or use the sample profile.")
+        elif st.session_state.get("recommendations_requested"):
+            st.subheader("Picked for your taste")
+            st.caption(f"Ranked from {signals['matched']} matched history films, including {signals['liked']} positive signals and {signals['disliked']} low-rating signals.")
+            results = recommend(movies, profile)
+            if selected_genre != "All genres":
+                results = results[results["genres"].str.contains(selected_genre, regex=False)]
+            film_grid(results.head(12), token)
+        else:
+            st.caption("Your history is ready. Press the button to build and rank your recommendations.")
 
 if watchlist.open:
     with watchlist:
