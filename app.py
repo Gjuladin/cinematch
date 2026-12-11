@@ -102,6 +102,11 @@ def fetch_posters(movies: tuple[tuple[str, int], ...]) -> dict:
     return find_posters(list(movies))
 
 
+@st.cache_data(show_spinner=False, ttl=86400)
+def fetch_tmdb_candidates(genre: str | None, token: str) -> pd.DataFrame:
+    return pd.DataFrame(TMDBClient(token).discover_movies(genre=genre, pages=2))
+
+
 def profile_from_uploads(files) -> pd.DataFrame:
     return combine_profiles([load_letterboxd(file.getvalue(), file.name) for file in files])
 
@@ -273,12 +278,12 @@ discovery, watchlist, taste, compare = st.tabs(["Discover", "Watchlist", "Your t
 if discovery.open:
     with discovery:
         st.header("Your movie taste model")
-        st.markdown('<div class="section-note">TF-IDF turns each film’s genres, director, cast, and plot into weighted features. Cosine similarity compares those features with your rating-weighted taste profile. High ratings pull matches closer; low ratings push them away.</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-note">Your Letterboxd ratings shape your taste profile. CineMatch scores a broad TMDB movie pool against it with TF-IDF and cosine similarity, then shows the strongest matches.</div>', unsafe_allow_html=True)
         if source == "Import Letterboxd files" and profile.empty:
             st.info("Import your Letterboxd export from the sidebar to train your personal recommendations.")
         signals = profile_signals(movies, profile)
         learned = st.columns(3)
-        for column, value, label in zip(learned, [signals["matched"], signals["liked"], len(movies)], ["History films matched to catalog", "Positive rating signals", "Candidate films to rank"]):
+        for column, value, label in zip(learned, [signals["matched"], signals["liked"], len(movies)], ["History films matched to catalog", "Positive rating signals", "Films already in catalog"]):
             with column:
                 st.markdown(f'<div class="metric"><b>{value}</b><span>{label}</span></div>', unsafe_allow_html=True)
         genre_options = sorted({part.strip() for value in movies["genres"] for part in str(value).split("|") if part.strip()})
@@ -289,14 +294,26 @@ if discovery.open:
             st.session_state["recommendation_profile_key"] = profile_key
         if st.button("Recommend movies", type="primary", disabled=signals["matched"] == 0, key="recommend-movies"):
             st.session_state["recommendations_requested"] = True
+            st.session_state["recommendation_genre"] = selected_genre
         if signals["matched"] == 0:
             st.info("The model needs rated or watched films that match movies in its catalog. Import a Letterboxd ratings or watched export, or use the sample profile.")
         elif st.session_state.get("recommendations_requested"):
             st.subheader("Picked for your taste")
-            st.caption(f"Ranked from {signals['matched']} matched history films, including {signals['liked']} positive signals and {signals['disliked']} low-rating signals.")
-            results = recommend(movies, profile)
-            if selected_genre != "All genres":
-                results = results[results["genres"].str.contains(selected_genre, regex=False)]
+            active_genre = selected_genre if selected_genre != "All genres" else None
+            try:
+                with st.spinner("Finding films and matching them to your taste…"):
+                    extra_candidates = fetch_tmdb_candidates(active_genre, token) if token else pd.DataFrame()
+                pool = pd.concat([movies, extra_candidates], ignore_index=True).drop_duplicates(
+                    subset=["title", "year"], keep="first"
+                ) if not extra_candidates.empty else movies
+                results = recommend(pool, profile)
+                st.caption(f"CineMatch compared {len(pool)} films against {signals['matched']} matched history films ({signals['liked']} positive and {signals['disliked']} low-rating signals).")
+            except TMDBError as exc:
+                st.warning(f"TMDB could not add more candidates: {exc}. Showing matches from the local catalog.")
+                pool = movies
+                results = recommend(pool, profile)
+            if active_genre:
+                results = results[results["genres"].str.contains(active_genre, case=False, regex=False)]
             film_grid(results.head(12), token)
         else:
             st.caption("Your history is ready. Press the button to build and rank your recommendations.")
