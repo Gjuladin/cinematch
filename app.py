@@ -213,11 +213,7 @@ if "user_id" not in st.session_state:
 
 with st.sidebar:
     st.markdown(f'<div class="brand-logo">{(ROOT / "assets" / "logo.svg").read_text()}</div>', unsafe_allow_html=True)
-    st.caption("Find your next film.")
-    st.divider()
-    source = st.radio("Your movie profile", ["Sample profile", "My Letterboxd files"], help="Upload a Letterboxd export ZIP or separate CSV files.")
-    uploaded = st.file_uploader("Import ZIP or CSV", type=["zip", "csv"], accept_multiple_files=True) if source == "My Letterboxd files" else []
-    st.caption("Your files stay in this browser session. CineMatch does not save uploads.")
+    st.caption("Your personal movie taste model.")
     st.divider()
     st.caption("TMDB connected · Official posters and trailers enabled" if token else "Artwork via Wikipedia · Add a TMDB token for official posters and trailers")
     st.caption(f"Signed in as **{safe(st.session_state.username)}**")
@@ -228,6 +224,8 @@ with st.sidebar:
     saved_profile = load_profile(db_path, st.session_state.user_id)
     source = st.radio("Your movie profile", ["My saved movies", "Import Letterboxd files", "Sample profile"])
     uploaded = st.file_uploader("Import ZIP or CSV", type=["zip", "csv"], accept_multiple_files=True) if source == "Import Letterboxd files" else []
+    if source == "Import Letterboxd files":
+        st.caption("Your export is processed locally and saved to your account.")
     if source == "Import Letterboxd files" and uploaded:
         saved_profile = profile_from_uploads(uploaded)
         save_profile(db_path, st.session_state.user_id, saved_profile)
@@ -257,10 +255,16 @@ discovery, watchlist, taste, compare = st.tabs(["Discover", "Watchlist", "Your t
 
 if discovery.open:
     with discovery:
-        st.header("Made for your next watch")
-        st.markdown('<div class="section-note">Content similarity from genres, filmmakers, cast, and plot, weighted by your ratings.</div>', unsafe_allow_html=True)
+        st.header("Your movie taste model")
+        st.markdown('<div class="section-note">TF-IDF turns each film’s genres, director, cast, and plot into weighted features. Cosine similarity compares those features with your rating-weighted taste profile. High ratings pull matches closer; low ratings push them away.</div>', unsafe_allow_html=True)
         if source == "Import Letterboxd files" and profile.empty:
-            st.info("Upload a Letterboxd ZIP or CSV to save your movie history.")
+            st.info("Import your Letterboxd export from the sidebar to train your personal recommendations.")
+        rated_count = int(profile["rating"].notna().sum()) if not profile.empty else 0
+        watched_unrated = int((profile["watched"].astype(bool) & profile["rating"].isna()).sum()) if not profile.empty else 0
+        learned = st.columns(3)
+        for column, value, label in zip(learned, [rated_count, watched_unrated, len(movies)], ["Rated films shaping your taste", "Watched films adding context", "Candidate films in this model"]):
+            with column:
+                st.markdown(f'<div class="metric"><b>{value}</b><span>{label}</span></div>', unsafe_allow_html=True)
         genre_options = sorted({part.strip() for value in movies["genres"] for part in str(value).split("|") if part.strip()})
         selected_genre = st.selectbox("Filter by genre", ["All genres"] + genre_options)
         results = recommend(movies, profile)

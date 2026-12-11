@@ -18,7 +18,7 @@ cp .env.example .env
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit, normally `http://localhost:8501`. The included config binds the app to your own machine. The app starts with a sample profile and catalog, so a TMDB token is optional for a first look. To deploy on a hosted service, remove the `address` setting from `.streamlit/config.toml` so the host can provide its network binding.
+Open the local URL printed by Streamlit, normally `http://localhost:8501`. Create an account, then import your Letterboxd export in the sidebar. The profile is stored in a local SQLite database and used to personalize recommendations. To deploy on a hosted service, remove the `address` setting from `.streamlit/config.toml` so the host can provide its network binding.
 
 ### TMDB setup
 
@@ -35,7 +35,7 @@ The token stays in your local `.env`, which Git ignores. CineMatch makes read-on
 
 ## Import your films
 
-In the sidebar select **My Letterboxd files**, then upload either:
+In the sidebar select **Import Letterboxd files**, then upload either:
 
 - Your complete Letterboxd account **ZIP export**. CineMatch reads `ratings.csv`, `watched.csv`, `diary.csv`, and `watchlist.csv` within it.
 - One or more separate **CSV files**, such as `ratings.csv` and `watchlist.csv`. A CSV must contain a `Name` column; `Year`, `Rating`, and `Date` are read when present.
@@ -46,7 +46,7 @@ The app limits uploads to 20 MB and relevant uncompressed ZIP content to 50 MB. 
 
 ## What the recommendations mean
 
-Each catalog film is represented by its genres, director, actors and overview. CineMatch builds a [Scikit-learn TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) vector for each film and compares vectors with cosine similarity. Genres receive the strongest emphasis, followed by directors, actors and plot. High ratings pull suggestions toward related films; low ratings push them away; an unrated watched film provides a small positive signal. Films already watched or rated are excluded. **Watchlist** applies the same ranking only to unseen films on your list.
+The recommendation model is the core of CineMatch. Each catalog film is represented by its genres, director, actors and overview. CineMatch builds a [Scikit-learn TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) vector for each film and compares vectors with cosine similarity. Genres receive the strongest emphasis, followed by directors, actors and plot. Your ratings weight the film vectors into a personal taste profile: high ratings pull suggestions toward related films; low ratings push them away; an unrated watched film provides a small positive signal. Films already watched or rated are excluded. The discovery screen displays how many profile films contribute to the model and the number of candidate films it ranks. **Watchlist** applies the same scoring only to unseen films on your list.
 
 **Your taste** counts favorite genres, directors and actors from positively weighted films. **Compare tastes** takes a second export, calculates cosine similarity between two preference vectors, and shows films both people rated at least four stars. The percentage is a content-based match indicator, not a calibrated probability of agreement. Empty profiles get a neutral catalog order until ratings are supplied.
 
@@ -66,6 +66,7 @@ Tests cover ZIP and CSV normalization, invalid inputs, recommendation ranking an
 ```text
 app.py                  Streamlit pages and UI
 cinematch/imports.py    Letterboxd ZIP/CSV parsing and merging
+cinematch/accounts.py   Local accounts and SQLite profile persistence
 cinematch/posters.py    Wikipedia poster lookup when no TMDB token is set
 cinematch/recommend.py  TF-IDF ranking and taste comparison
 cinematch/tmdb.py       TMDB metadata client
