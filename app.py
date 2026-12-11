@@ -40,6 +40,17 @@ h2 { font-size:1.55rem!important; }
 .brand-logo { max-width:225px; height:46px; margin:.2rem 0 .5rem; overflow:visible; }
 .brand-logo svg { width:100%; height:100%; }
 div[data-testid="stMarkdownContainer"]:has(.brand-logo) p { margin:0; line-height:0; }
+.auth-intro { padding:2.6rem 1.2rem 1rem 0; }
+.auth-intro h1 { color:var(--text)!important; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important; font-size:clamp(2.4rem,4.5vw,4.5rem)!important; line-height:1.02!important; font-weight:750!important; max-width:680px; margin:.8rem 0 1rem; }
+.auth-intro h1 span { color:var(--accent); }
+.auth-intro p { color:#c3c0ba; font-size:1.05rem; line-height:1.65; max-width:580px; }
+.auth-posters { display:flex; gap:12px; max-width:620px; margin-top:2rem; align-items:flex-start; }
+.auth-posters img { display:block; width:24%; aspect-ratio:2/3; object-fit:cover; border:1px solid #4a4845; border-radius:2px; }
+.auth-posters img:nth-child(2),.auth-posters img:nth-child(4) { margin-top:18px; }
+.auth-model { border-top:1px solid var(--line); margin-top:1.4rem; padding-top:.9rem; color:var(--muted); font-size:.82rem; letter-spacing:.02em; }
+.auth-panel { margin-top:2.7rem; }
+.auth-panel [data-testid="stForm"] { border:0; padding:0; }
+.auth-foot { color:var(--muted); font-size:.8rem; margin-top:1rem; }
 .metric { border-bottom:2px solid var(--line); padding:.6rem .15rem .8rem; min-height:74px; }
 .metric b { display:block; color:var(--text); font-size:1.55rem; }
 .metric span { color:var(--muted); font-size:.79rem; }
@@ -57,7 +68,7 @@ div[data-baseweb="tab-list"] { gap:.4rem; border-bottom:1px solid var(--line); }
 button[role="tab"] { font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.78rem; }
 button[role="tab"][aria-selected="true"] { color:var(--accent)!important; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline:2px solid var(--accent)!important; outline-offset:3px!important; }
-@media(max-width:700px){.block-container{padding:1rem}.hero{padding:1.2rem}.brand-logo{max-width:210px}}
+@media(max-width:700px){.block-container{padding:1rem}.hero{padding:1.2rem}.brand-logo{max-width:210px}.auth-intro{padding:.7rem 0 0}.auth-intro h1{font-size:2.5rem!important}.auth-posters{margin-top:1rem}.auth-panel{margin-top:1rem}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 """
@@ -183,32 +194,37 @@ db_path = default_db_path()
 
 if "user_id" not in st.session_state:
     st.markdown(f'<div class="brand-logo">{(ROOT / "assets" / "logo.svg").read_text()}</div>', unsafe_allow_html=True)
-    st.markdown('<div class="hero"><div class="eyebrow">Your personal film journal</div><h1>Your movies, remembered.</h1><p>Sign in to keep your Letterboxd history and watchlist on this device.</p></div>', unsafe_allow_html=True)
-    signin, signup = st.tabs(["Sign in", "Create account"])
-    with signin:
-        with st.form("login"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            submitted = st.form_submit_button("Sign in")
-        if submitted:
-            user_id = login(db_path, username, password)
-            if user_id:
-                st.session_state.user_id, st.session_state.username = user_id, username.strip()
-                st.rerun()
-            st.error("Username or password is incorrect.")
-    with signup:
-        with st.form("register"):
-            new_username = st.text_input("Choose a username")
-            new_password = st.text_input("Choose a password", type="password")
-            submitted = st.form_submit_button("Create account")
-        if submitted:
-            try:
-                st.session_state.user_id = register(db_path, new_username, new_password)
-                st.session_state.username = new_username.strip()
-                st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
-    st.caption("Accounts and movie data are stored in a local SQLite file on this device.")
+    intro, auth = st.columns([1.35, .85], gap="large")
+    with intro:
+        st.markdown('''<div class="auth-intro"><div class="eyebrow">CINEMATCH · PERSONAL FILM DISCOVERY</div><h1>Every film you love <span>teaches us</span> what to watch next.</h1><p>A recommendation engine shaped by your Letterboxd ratings, viewing history, and watchlist.</p><div class="auth-posters"><img src="https://image.tmdb.org/t/p/w500/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg" alt="Arrival movie poster"><img src="https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg" alt="Parasite movie poster"><img src="https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg" alt="The Grand Budapest Hotel movie poster"><img src="https://image.tmdb.org/t/p/w500/gajva2L0rPYkEWjzgFlBXCAVBE5.jpg" alt="Blade Runner 2049 movie poster"></div><div class="auth-model">TF–IDF FEATURES&nbsp;&nbsp; · &nbsp;&nbsp;RATING-WEIGHTED TASTE&nbsp;&nbsp; · &nbsp;&nbsp;COSINE SIMILARITY</div></div>''', unsafe_allow_html=True)
+    with auth:
+        with st.container(border=True):
+            st.markdown('<div class="eyebrow">YOUR FILM JOURNAL</div>', unsafe_allow_html=True)
+            signin, signup = st.tabs(["Sign in", "Register"])
+            with signin:
+                with st.form("login"):
+                    username = st.text_input("Username")
+                    password = st.text_input("Password", type="password")
+                    submitted = st.form_submit_button("Sign in", use_container_width=True)
+                if submitted:
+                    user_id = login(db_path, username, password)
+                    if user_id:
+                        st.session_state.user_id, st.session_state.username = user_id, username.strip()
+                        st.rerun()
+                    st.error("Username or password is incorrect.")
+            with signup:
+                with st.form("register"):
+                    new_username = st.text_input("Choose a username")
+                    new_password = st.text_input("Choose a password", type="password")
+                    submitted = st.form_submit_button("Create account", use_container_width=True)
+                if submitted:
+                    try:
+                        st.session_state.user_id = register(db_path, new_username, new_password)
+                        st.session_state.username = new_username.strip()
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(str(exc))
+            st.markdown('<div class="auth-foot">Your account and imported films stay in a local database on this device.</div>', unsafe_allow_html=True)
     st.stop()
 
 with st.sidebar:
