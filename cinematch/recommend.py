@@ -35,6 +35,7 @@ def _matched(catalog: pd.DataFrame, profile: pd.DataFrame) -> pd.DataFrame:
 
 
 def _text(movie: pd.Series) -> str:
+    # Repeat fields to give them more influence when TF-IDF builds the movie vectors.
     genres = " ".join(_parts(movie.genres))
     director = " ".join(_parts(movie.director))
     actors = " ".join(_parts(movie.actors))
@@ -43,13 +44,16 @@ def _text(movie: pd.Series) -> str:
 
 def _matrix(catalog: pd.DataFrame):
     documents = catalog.apply(_text, axis=1).tolist()
+    # TF-IDF downweights words shared by many films; bigrams also preserve phrases such as "science fiction".
     return TfidfVectorizer(stop_words="english", ngram_range=(1, 2)).fit_transform(documents)
 
 
 def _weight(row: pd.Series) -> float:
     rating = pd.to_numeric(row.get("rating"), errors="coerce")
     if pd.notna(rating):
+        # Center ratings at 3 stars: 5 → +1, 3 → 0, and 1 → -1.
         return float((rating - 3) / 2)
+    # An unrated watched film adds a small positive hint, weaker than an explicit rating.
     return 0.2 if bool(row.get("watched", False)) else 0.0
 
 
@@ -64,6 +68,8 @@ def _preference_vector(catalog: pd.DataFrame, profile: pd.DataFrame, matrix):
             weights.append(weight)
     if not weights:
         return None
+    # Add liked-film vectors and subtract disliked-film vectors; normalize so profile size
+    # does not by itself make the scores larger.
     return np.asarray(matrix[indices].multiply(np.asarray(weights)[:, None]).sum(axis=0)).ravel() / sum(abs(w) for w in weights)
 
 
@@ -103,8 +109,10 @@ def recommend(catalog: pd.DataFrame, profile: pd.DataFrame, watchlist_only: bool
     matrix = _matrix(movies)
     vector = _preference_vector(movies, profile, matrix)
     if vector is None:
+        # With no rated or watched matches in the catalog, there is no learned taste signal yet.
         scores = np.full(len(movies), 50.0)
     else:
+        # Compare every movie vector to the user's profile; map cosine's [-1, 1] range to [0, 100].
         scores = cosine_similarity(matrix, vector.reshape(1, -1)).ravel()
         scores = np.clip((scores + 1) * 50, 0, 100)
     ranked = movies.assign(score=np.round(scores, 1))
