@@ -8,9 +8,10 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+import extra_streamlit_components as stx
 from dotenv import load_dotenv
 
-from cinematch.accounts import default_db_path, load_profile, login, register, save_profile
+from cinematch.accounts import create_session, default_db_path, load_profile, login, register, revoke_session, save_profile, session_user, username_for_user
 from cinematch.imports import ImportErrorUser, combine_profiles, load_letterboxd
 from cinematch.posters import find_poster, find_posters
 from cinematch.recommend import compare_tastes, favorites, profile_signals, recommend
@@ -197,8 +198,14 @@ def pills(items: list[str]):
 
 token = os.getenv("TMDB_READ_ACCESS_TOKEN", "").strip()
 db_path = default_db_path()
-
+cookie_manager = stx.CookieManager(key="cinematch-auth-cookie")
+session_token = cookie_manager.get("cinematch_session")
 if "user_id" not in st.session_state:
+    st.session_state.user_id = session_user(db_path, session_token)
+    if st.session_state.user_id:
+        st.session_state.username = username_for_user(db_path, st.session_state.user_id)
+
+if not st.session_state.user_id:
     st.markdown(f'<div class="brand-logo">{(ROOT / "assets" / "logo.svg").read_text()}</div>', unsafe_allow_html=True)
     intro, auth = st.columns([1.35, .85], gap="large")
     with intro:
@@ -211,11 +218,15 @@ if "user_id" not in st.session_state:
                 with st.form("login"):
                     username = st.text_input("Username")
                     password = st.text_input("Password", type="password")
+                    remember = st.checkbox("Keep me signed in on this device", value=True)
                     submitted = st.form_submit_button("Sign in", use_container_width=True)
                 if submitted:
                     user_id = login(db_path, username, password)
                     if user_id:
                         st.session_state.user_id, st.session_state.username = user_id, username.strip()
+                        if remember:
+                            session_token = create_session(db_path, user_id)
+                            cookie_manager.set("cinematch_session", session_token, max_age=60 * 60 * 24 * 30, same_site="lax", key="set-login-cookie")
                         st.rerun()
                     st.error("Username or password is incorrect.")
             with signup:
@@ -227,6 +238,8 @@ if "user_id" not in st.session_state:
                     try:
                         st.session_state.user_id = register(db_path, new_username, new_password)
                         st.session_state.username = new_username.strip()
+                        session_token = create_session(db_path, st.session_state.user_id)
+                        cookie_manager.set("cinematch_session", session_token, max_age=60 * 60 * 24 * 30, same_site="lax", key="set-register-cookie")
                         st.rerun()
                     except ValueError as exc:
                         st.error(str(exc))
@@ -240,6 +253,8 @@ with st.sidebar:
     st.caption("TMDB connected · Official posters and trailers enabled" if token else "Artwork via Wikipedia · Add a TMDB token for official posters and trailers")
     st.caption(f"Signed in as **{safe(st.session_state.username)}**")
     if st.button("Sign out"):
+        revoke_session(db_path, session_token)
+        cookie_manager.delete("cinematch_session", key="delete-login-cookie")
         st.session_state.pop("user_id", None)
         st.session_state.pop("username", None)
         st.rerun()
@@ -273,7 +288,7 @@ for column, value, label in zip(metrics, [watched_count, watchlist_count, len(mo
     with column:
         st.markdown(f'<div class="metric"><b>{value}</b><span>{label}</span></div>', unsafe_allow_html=True)
 
-discovery, watchlist, taste, compare = st.tabs(["Discover", "Watchlist", "Your taste", "Compare tastes"], on_change="rerun")
+discovery, watchlist, library, compare = st.tabs(["Discover", "Watchlist", "My movies", "Compare tastes"], on_change="rerun")
 
 if discovery.open:
     with discovery:
@@ -325,16 +340,24 @@ if watchlist.open:
         show_all = st.checkbox("Show entire watchlist")
         film_grid(recommend(movies, profile, watchlist_only=True, limit=len(profile) if show_all else 24), token)
 
-if taste.open:
-    with taste:
-        st.header("Your cinematic DNA")
+if library.open:
+    with library:
+        st.header("My movies")
+        st.markdown(f'<div class="section-note">Your saved Letterboxd library · {len(profile)} films across your history and watchlist.</div>', unsafe_allow_html=True)
         fav = favorites(movies, profile)
         for label, key in (("Favorite genres", "genres"), ("Favorite directors", "directors"), ("Favorite actors", "actors")):
             st.subheader(label)
             pills(fav[key])
         if not profile.empty:
-            st.subheader("Your recent library")
-            st.dataframe(profile[["title", "year", "rating", "watched", "watchlist"]].rename(columns={"title": "Film", "year": "Year", "rating": "Stars", "watched": "Watched", "watchlist": "Watchlist"}), hide_index=True, width="stretch")
+            library_filter = st.radio("Library view", ["All movies", "Watched", "Watchlist"], horizontal=True)
+            visible = profile
+            if library_filter == "Watched":
+                visible = visible[visible["watched"].astype(bool) | visible["rating"].notna()]
+            elif library_filter == "Watchlist":
+                visible = visible[visible["watchlist"].astype(bool)]
+            st.dataframe(visible[["title", "year", "rating", "watched", "watchlist"]].rename(columns={"title": "Film", "year": "Year", "rating": "Stars", "watched": "Watched", "watchlist": "Watchlist"}), hide_index=True, width="stretch", height=600)
+        else:
+            st.info("Your library is empty. Import your Letterboxd ZIP from the sidebar to save and browse your films.")
 
 if compare.open:
     with compare:

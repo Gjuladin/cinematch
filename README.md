@@ -2,7 +2,7 @@
 
 **Find your next favorite film from the movies you already love.** CineMatch is a local Streamlit app that reads your Letterboxd export, builds a content profile from your ratings and viewing history, and ranks unseen films with TF-IDF and cosine similarity. Its dark interface includes poster images, a watchlist queue, taste summary, and two-person comparison. A TMDB read access token adds official posters, current descriptions, credits, and trailer links.
 
-Create a local CineMatch account to keep your Letterboxd history and watchlist between visits. Passwords are stored as salted PBKDF2 hashes; imported movie data lives in `data/cinematch.sqlite3` on this device. The database is ignored by Git. This local account system is intended for a single-device personal app, not a public multi-user deployment.
+Create a local CineMatch account to keep your Letterboxd history and watchlist between visits. **Keep me signed in** remembers your login on this browser for 30 days; signing out revokes that session. Passwords are stored as salted PBKDF2 hashes; imported movie data lives in `data/cinematch.sqlite3` on this device. The database is ignored by Git. This local account system is intended for a single-device personal app, not a public multi-user deployment.
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white) ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -35,7 +35,7 @@ The token stays in your local `.env`, which Git ignores. CineMatch makes read-on
 
 ## Import your films
 
-In the sidebar select **Import Letterboxd files**, then upload either:
+In the sidebar select **Import Letterboxd files**, then upload either. Open **My movies** to browse the saved library, switch between all movies, watched films and watchlist, and see favorite genres, directors and actors.
 
 - Your complete Letterboxd account **ZIP export**. CineMatch reads `ratings.csv`, `watched.csv`, `diary.csv`, and `watchlist.csv` within it.
 - One or more separate **CSV files**, such as `ratings.csv` and `watchlist.csv`. A CSV must contain a `Name` column; `Year`, `Rating`, and `Date` are read when present.

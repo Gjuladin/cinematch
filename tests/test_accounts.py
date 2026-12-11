@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from cinematch.accounts import load_profile, login, register, save_profile
+from cinematch.accounts import create_session, load_profile, login, register, revoke_session, save_profile, session_user
 
 
 def test_account_login_and_movie_profile_persist(tmp_path):
@@ -9,6 +9,10 @@ def test_account_login_and_movie_profile_persist(tmp_path):
     user_id = register(database, "film_fan", "eight+chars")
     assert login(database, "FILM_FAN", "eight+chars") == user_id
     assert login(database, "film_fan", "wrong-password") is None
+    token = create_session(database, user_id)
+    assert session_user(database, token) == user_id
+    revoke_session(database, token)
+    assert session_user(database, token) is None
 
     profile = pd.DataFrame([{"title": "Arrival", "year": 2016, "rating": 4.5, "watched": True, "watchlist": False, "watched_date": ""}])
     save_profile(database, user_id, profile)
