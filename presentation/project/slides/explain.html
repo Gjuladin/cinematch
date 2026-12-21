@@ -1,0 +1,30 @@
+<section id="explain" data-transition="fade">
+<p class="eyebrow">INTERPRETABILITY</p>
+<h2>Every score can be taken apart</h2>
+<p class="lead" style="margin-bottom:36px; max-width:1560px;">Cosine similarity is a <b style="color:#121821;">sum over features</b>, and the taste vector is a <b style="color:#121821;">sum over rated films</b>. Both sums can be printed. Here is <i>Paper Tiger</i> (2026), scored 69%:</p>
+<div class="row" style="align-items:flex-start;">
+<div class="grow">
+<h3 style="margin-bottom:20px;">Which films produced the score</h3>
+<table class="mono" style="font-size:26px;">
+<tr><th style="width:52%; text-align:left;">film</th><th style="width:24%; text-align:right;">rated</th><th style="width:24%; text-align:right;">share</th></tr>
+<tr><td style="text-align:left;">Prisoners</td><td style="text-align:right;">5/5</td><td style="text-align:right;">0.11</td></tr>
+<tr><td style="text-align:left;">GoodFellas</td><td style="text-align:right;">5/5</td><td style="text-align:right;">0.06</td></tr>
+<tr><td style="text-align:left;">The Godfather</td><td style="text-align:right;">5/5</td><td style="text-align:right;">0.06</td></tr>
+<tr><td style="text-align:left;">The Prestige</td><td style="text-align:right;">5/5</td><td style="text-align:right;">0.06</td></tr>
+<tr><td style="text-align:left;">Shutter Island</td><td style="text-align:right;">5/5</td><td style="text-align:right;">0.05</td></tr>
+</table>
+</div>
+<div class="grow">
+<h3 style="margin-bottom:20px;">Which words produced it</h3>
+<table class="mono" style="font-size:26px;">
+<tr><th style="width:62%; text-align:left;">term</th><th style="width:38%; text-align:right;">contribution</th></tr>
+<tr><td style="text-align:left;">crime</td><td style="text-align:right;">0.0028</td></tr>
+<tr><td style="text-align:left;">drama</td><td style="text-align:right;">0.0021</td></tr>
+<tr><td style="text-align:left;">thriller crime</td><td style="text-align:right;">0.0014</td></tr>
+<tr><td style="text-align:left;">Scarlett Johansson</td><td style="text-align:right;">0.0003</td></tr>
+<tr><td style="text-align:left;">family</td><td style="text-align:right;">0.0002</td></tr>
+</table>
+</div>
+</div>
+<aside>This matters for two reasons. First, the user sees why a film was suggested instead of a black-box number. Second, it is a debugging tool — the next slide is a real bug I only found because I could read this table.</aside>
+</section>

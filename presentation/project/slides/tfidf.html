@@ -1,0 +1,17 @@
+<section id="tfidf" data-transition="fade">
+<p class="eyebrow">STEP 2 · VECTORISE</p>
+<h2>TF-IDF: which words actually distinguish a film</h2>
+<div class="formula" style="margin-bottom:40px;">tfidf(<span style="color:#C96A12;">t</span>, <span style="color:#2C6ED5;">d</span>) &nbsp;=&nbsp; tf(<span style="color:#C96A12;">t</span>, <span style="color:#2C6ED5;">d</span>) &nbsp;×&nbsp; ln( N / df(<span style="color:#C96A12;">t</span>) )</div>
+<div class="row">
+<div class="card grow">
+<h3>TF — term frequency</h3>
+<p>How often the word appears <b>in this film</b>. A film whose text says “crime” three times is more about crime than one that says it once.</p>
+</div>
+<div class="card grow">
+<h3>IDF — inverse document frequency</h3>
+<p>How rare the word is <b>across all 2,410 films</b>. A word in every film scores near zero. A word in four films scores high.</p>
+</div>
+</div>
+<p class="lead" style="margin-top:40px; max-width:1560px;">A word only matters if it is frequent <b style="color:#121821;">here</b> and rare <b style="color:#121821;">everywhere else</b>.</p>
+<aside>Say the one sentence at the bottom twice if you have to — it is the whole idea. Counting words alone fails because "the" wins. IDF is the correction: the rarer the word, the more it tells you.</aside>
+</section>

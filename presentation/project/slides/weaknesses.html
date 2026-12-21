@@ -1,0 +1,25 @@
+<section id="weaknesses" data-transition="fade">
+<p class="eyebrow">WHAT IS STILL WRONG WITH IT</p>
+<h2>Four things I would fix next</h2>
+<div class="row" style="margin-bottom:30px;">
+<div class="card grow">
+<h3>1 · Tuned on the data I report</h3>
+<p>The field weights were chosen by the same leave-one-out run that produces my MAP. That is data leakage, so 0.1096 is optimistic. The fix is nested cross-validation.</p>
+</div>
+<div class="card grow">
+<h3>2 · A weak baseline</h3>
+<p>I beat random chance by 31×. But the real bar is a popularity baseline — just recommend the most popular films. I have not tested that yet.</p>
+</div>
+</div>
+<div class="row">
+<div class="card grow">
+<h3>3 · One user, no significance test</h3>
+<p>91 queries from one person’s library. Nothing here generalises to anyone else, and I cannot put a confidence interval on it.</p>
+</div>
+<div class="card grow">
+<h3>4 · Coverage, not accuracy</h3>
+<p>147 of my 398 films — 37% — are not in the catalogue at all, so they can never be scored. That caps what any model here could achieve.</p>
+</div>
+</div>
+<aside>Volunteer all four before anyone asks. Knowing the limits of your own result is the difference between a project and an experiment. Number one is the one a grader is most likely to probe.</aside>
+</section>

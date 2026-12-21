@@ -1,0 +1,17 @@
+<section id="text-step" class="dark" data-transition="fade">
+<p class="eyebrow">STEP 1 · DESCRIBE</p>
+<h2>A film becomes one string of text</h2>
+<pre class="code" style="margin:0;"><span class="n">FIELD_WEIGHTS</span> = (<span class="hl">4</span>, <span class="hl">3</span>, <span class="hl">2</span>)
+
+<span class="k">def</span> <span class="n">_text</span>(movie, weights=FIELD_WEIGHTS) -&gt; <span class="k">str</span>:
+    genre_weight, director_weight, actor_weight = weights
+    genres   = <span class="s">" "</span>.join(_parts(movie.genres))
+    director = <span class="s">" "</span>.join(_parts(movie.director))
+    actors   = <span class="s">" "</span>.join(_parts(movie.actors))
+    <span class="k">return</span> <span class="s">" "</span>.join([genres] * genre_weight
+                    + [director] * director_weight
+                    + [actors] * actor_weight
+                    + [<span class="k">str</span>(movie.overview)])</pre>
+<p class="caption" style="max-width:1560px;">Repeating a field multiplies its term frequency, so genres end up counting four times as much as the plot summary. <b style="color:#F6F7F4;">(4, 3, 2) is a hyperparameter</b> — chosen by search, not by guessing. See slide 15.</p>
+<aside>The only clever line is the last one. Multiplying a list repeats the text, and repeated text has a higher term frequency, so this is how I say "genre matters more than plot words" without changing the algorithm at all.</aside>
+</section>

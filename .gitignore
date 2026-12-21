@@ -10,3 +10,6 @@ coverage.xml
 htmlcov/
 data/*.sqlite3
 data/*.sqlite3-*
+
+# editor and agent tooling
+.claude/

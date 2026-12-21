@@ -1,0 +1,26 @@
+<section id="tuning" data-transition="fade">
+<p class="eyebrow">HYPERPARAMETERS</p>
+<h2>Where (4, 3, 2) came from</h2>
+<p class="lead" style="margin-bottom:36px; max-width:1560px;">A <b style="color:#121821;">parameter</b> is learned from data. A <b style="color:#121821;">hyperparameter</b> is chosen before learning. The field weights are mine to choose — so I searched instead of guessing.</p>
+<div class="row" style="align-items:flex-start;">
+<div class="grow" style="max-width:800px;">
+<pre class="code code-sm" style="margin:0;"><span class="k">def</span> <span class="n">grid_search</span>(catalog, profile, grid, k=<span class="hl">10</span>):
+    scored = [(w, leave_one_out(catalog, profile,
+                                k, weights=w)[<span class="s">"map"</span>])
+              <span class="k">for</span> w <span class="k">in</span> grid]
+    <span class="k">return</span> <span class="k">sorted</span>(scored, key=<span class="k">lambda</span> p: p[<span class="hl">1</span>],
+                  reverse=<span class="k">True</span>)</pre>
+</div>
+<div class="grow">
+<table class="mono" style="font-size:28px;">
+<tr><th style="width:54%; text-align:left;">genres · director · cast</th><th style="width:46%; text-align:right;">MAP</th></tr>
+<tr><td style="text-align:left;">(4, 3, 2)</td><td style="text-align:right; color:#1F6B2E;">0.1096</td></tr>
+<tr><td style="text-align:left;">(5, 4, 1)</td><td style="text-align:right;">0.0961</td></tr>
+<tr><td style="text-align:left;">(3, 3, 3)</td><td style="text-align:right;">0.0908</td></tr>
+<tr><td style="text-align:left;">(2, 3, 5)</td><td style="text-align:right;">0.0742</td></tr>
+</table>
+<p class="note" style="margin-top:24px;">Genres carry the most signal; the cast the least. The search says so — I did not assume it.</p>
+</div>
+</div>
+<aside>Be ready for the follow-up: I tuned these weights on the same leave-one-out run I report MAP from. That is a mild data leak, and the next-but-one slide admits it. The proper fix is nested cross-validation.</aside>
+</section>

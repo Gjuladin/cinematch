@@ -1,0 +1,14 @@
+<section id="vectorize" class="dark" data-transition="fade">
+<p class="eyebrow">STEP 2 · VECTORISE</p>
+<h2>Four lines turn 2,410 films into a matrix</h2>
+<pre class="code" style="margin:0 0 36px 0;"><span class="k">def</span> <span class="n">_vectorize</span>(catalog, weights=FIELD_WEIGHTS):
+    documents = catalog.apply(_text, axis=<span class="hl">1</span>, weights=weights).tolist()
+    vectorizer = <span class="n">TfidfVectorizer</span>(<span class="hl">stop_words</span>=<span class="s">"english"</span>, <span class="hl">ngram_range</span>=(<span class="hl">1</span>, <span class="hl">2</span>))
+    <span class="k">return</span> vectorizer.fit_transform(documents), vectorizer</pre>
+<div class="row">
+<div class="card grow"><h3>stop_words="english"</h3><p>Drops “the”, “a”, “and”. They appear everywhere and carry no signal.</p></div>
+<div class="card grow"><h3>ngram_range=(1, 2)</h3><p>Keeps word pairs too, so “science fiction” survives as a phrase instead of splitting.</p></div>
+<div class="card grow"><h3>2,410 × 102,931</h3><p>The resulting matrix. Stored sparse — nearly every entry is zero, which is why ranking takes 0.26 s.</p></div>
+</div>
+<aside>Point out that fit_transform does two things: fit learns the vocabulary and the IDF values from the corpus, transform turns each document into its row. If asked why 102,931 features: every distinct word plus every distinct adjacent pair.</aside>
+</section>

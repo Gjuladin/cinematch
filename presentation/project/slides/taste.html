@@ -1,0 +1,24 @@
+<section id="taste" data-transition="fade">
+<p class="eyebrow">STEP 3 · MODEL TASTE</p>
+<h2>The user becomes a single vector</h2>
+<div class="row" style="align-items:flex-start;">
+<div class="grow" style="max-width:720px;">
+<table class="mono" style="margin-bottom:0;">
+<tr><th style="width:50%; text-align:left;">you rated</th><th style="width:50%; text-align:right;">weight</th></tr>
+<tr><td style="text-align:left;">5 ★</td><td style="text-align:right; color:#1F6B2E;">+1.0</td></tr>
+<tr><td style="text-align:left;">4 ★</td><td style="text-align:right; color:#1F6B2E;">+0.5</td></tr>
+<tr><td style="text-align:left;">3 ★</td><td style="text-align:right;">0.0</td></tr>
+<tr><td style="text-align:left;">2 ★</td><td style="text-align:right; color:#A33A0C;">−0.5</td></tr>
+<tr><td style="text-align:left;">1 ★</td><td style="text-align:right; color:#A33A0C;">−1.0</td></tr>
+<tr><td style="text-align:left;">watched, unrated</td><td style="text-align:right;">+0.2</td></tr>
+</table>
+</div>
+<div class="grow">
+<div class="formula" style="font-size:34px; margin-bottom:28px;">u &nbsp;=&nbsp; ( Σ w<sub>i</sub> · v<sub>i</sub> ) / Σ | w<sub>i</sub> |</div>
+<p style="margin-bottom:20px;"><b>Ratings are centred on 3 stars.</b> Above 3 pulls the vector toward a film; below 3 pushes it away.</p>
+<p style="margin-bottom:20px;">Dividing by the total absolute weight stops a user with 400 ratings from simply scoring higher than one with 40.</p>
+<p class="note">This is the <b>Rocchio algorithm</b> — a nearest-centroid model with relevance feedback.</p>
+</div>
+</div>
+<aside>The negative weights are the part worth dwelling on. Without them the model only knows what you like. With them, a film that resembles something you rated two stars is actively pushed down the ranking. Name Rocchio so they know it is a known method, not something invented here.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="results" class="dark" data-transition="fade">
+<p class="eyebrow">EVALUATION</p>
+<h2>What the numbers mean</h2>
+<div class="row" style="align-items:flex-start;">
+<div class="grow" style="max-width:860px;">
+<table class="mono" style="font-size:29px;">
+<tr><th style="width:56%; text-align:left;">metric</th><th style="width:44%; text-align:right;">value</th></tr>
+<tr><td style="text-align:left;">queries</td><td style="text-align:right;">91</td></tr>
+<tr><td style="text-align:left;">coverage</td><td style="text-align:right;">0.664</td></tr>
+<tr><td style="text-align:left;">recall@10</td><td style="text-align:right;">0.176</td></tr>
+<tr><td style="text-align:left;">precision@10</td><td style="text-align:right;">0.018</td></tr>
+<tr><td style="text-align:left;">MAP</td><td style="text-align:right; color:#9BD47F;">0.1096</td></tr>
+<tr><td style="text-align:left;">MAP by chance</td><td style="text-align:right;">0.0035</td></tr>
+</table>
+</div>
+<div class="grow">
+<h3 style="margin-bottom:18px;">precision@10 looks terrible — it isn’t</h3>
+<p class="note" style="font-size:27px; margin-bottom:28px;">There is exactly <b style="color:#F6F7F4;">one</b> relevant film per query, so the ceiling is 0.100. Always quote the ceiling with the number.</p>
+<h3 style="margin-bottom:18px;">MAP, with one relevant document</h3>
+<p class="note" style="font-size:27px; margin-bottom:28px;">Average precision collapses to <b style="color:#F6F7F4;">1 / rank</b>. Rank 1 scores 1.0, rank 10 scores 0.1, rank 500 scores 0.002. It rewards ranking the film <i>higher</i>, not merely inside the top ten.</p>
+<p class="big" style="font-size:88px; color:#9BD47F;">31×</p>
+<p class="note" style="font-size:27px;">better than random chance.</p>
+</div>
+</div>
+<aside>A number without a baseline means nothing, so always say both: 0.1096 against 0.0035. Recall of 0.176 means the hidden film landed in the top ten of 2,410 about one time in six, from a profile that had never seen it.</aside>
+</section>

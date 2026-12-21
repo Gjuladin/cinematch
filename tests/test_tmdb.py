@@ -1,4 +1,4 @@
-from cinematch.tmdb import TMDBClient, choose_trailer
+from cinematch.tmdb import TMDBClient, choose_trailer, usable_rating
 
 
 class FakeResponse:
@@ -49,3 +49,13 @@ def test_discover_filters_by_genre_and_returns_ml_features():
     assert films[0]["genres"] == "Crime"
     assert films[0]["year"] == 2024
     assert films[0]["poster_url"].endswith("/crime.jpg")
+
+
+def test_a_rating_the_catalog_is_missing_reads_as_no_rating():
+    """A film the catalog lacks carries "" here, which float() once crashed a card on."""
+    assert usable_rating("") is None
+    assert usable_rating(None) is None
+    assert usable_rating(float("nan")) is None
+    assert usable_rating(0) is None, "TMDB writes 0 when nobody has voted"
+    assert usable_rating("7.5") == 7.5
+    assert usable_rating(8.1) == 8.1

@@ -1,6 +1,8 @@
 from pathlib import Path
 from unittest.mock import patch
 
+import pandas as pd
+
 from streamlit.testing.v1 import AppTest
 from cinematch.accounts import register
 
@@ -12,9 +14,9 @@ def test_sample_app_renders_all_main_sections():
         app.session_state["user_id"] = 999
         app.session_state["username"] = "sample"
         app.run()
-        app.sidebar.radio[0].set_value("Sample profile").run()
-        app.button[0].click().run()
+        app.radio(key="movie-profile-source").set_value("Sample profile").run()
     assert not app.exception
-    assert any("Your movie profile" in item.label for item in app.sidebar.radio)
+    assert any("Your movie profile" in item.label for item in app.radio)
     assert len(app.tabs) == 4
-    assert len(app.image) > 0
+    # Recommendations render on load now: no button press in this test.
+    assert any("poster-shell" in item.value for item in app.markdown)

@@ -1,0 +1,18 @@
+<section id="cosine" data-transition="fade">
+<p class="eyebrow">STEP 4 · RANK</p>
+<h2>Cosine similarity, not distance</h2>
+<div class="row" style="align-items:flex-start; margin-bottom:40px;">
+<div class="card grow">
+<h3>What it measures</h3>
+<p style="margin-bottom:18px;">The <b>angle</b> between two vectors. 0° gives 1 — the same direction. 90° gives 0 — nothing in common.</p>
+<p>Every unseen film is scored against the taste vector, then sorted.</p>
+</div>
+<div class="card grow">
+<h3>Why not Euclidean distance</h3>
+<p style="margin-bottom:18px;">A long plot summary makes a <b>longer</b> vector. Straight-line distance would call every wordy film “far” from every short one.</p>
+<p>It would be measuring how much text TMDB happens to have, not similarity.</p>
+</div>
+</div>
+<p class="lead" style="max-width:1560px;">Cosine ignores length and compares only direction — so a two-line summary and a two-paragraph one can still match perfectly.</p>
+<aside>This is the sentence that shows you know why the standard choice is standard. If asked about the percentage on screen: the raw cosine falls in a narrow band, roughly −0.3 to 0.7, so the app rescales it to 0–100 for display. It is not a probability and not a predicted rating.</aside>
+</section>

@@ -1,0 +1,45 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-21T08:37:55Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "CineMatch — how the recommender works",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "problem",
+    "approach",
+    "pipeline",
+    "text-step",
+    "tfidf",
+    "idf-numbers",
+    "vectorize",
+    "taste",
+    "taste-code",
+    "cosine",
+    "explain",
+    "evaluation",
+    "results",
+    "tuning",
+    "weaknesses",
+    "bug",
+    "summary"
+  ],
+  "sections": {
+    "s1": { "description": "What the system does, and why content-based filtering is the right family for this data.", "start": "cover" },
+    "s2": { "description": "How a film becomes a vector: weighted metadata turned into TF-IDF features.", "start": "text-step" },
+    "s3": { "description": "How the user becomes a vector, and how every film is ranked against it.", "start": "taste" },
+    "s4": { "description": "How well it works when measured honestly, and where it still fails.", "start": "evaluation" }
+  },
+  "faces": {
+    "dm-sans": {
+      "family": "DM Sans",
+      "href": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"
+    },
+    "jetbrains-mono": {
+      "family": "JetBrains Mono",
+      "href": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap"
+    }
+  },
+  "designSystems": []
+}

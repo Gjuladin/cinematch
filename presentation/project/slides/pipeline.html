@@ -1,0 +1,15 @@
+<section id="pipeline" data-transition="fade">
+<p class="eyebrow">THE PIPELINE</p>
+<h2>Four steps, end to end</h2>
+<div class="row" style="align-items:center; gap:20px; margin-bottom:56px;">
+<div class="stage grow"><h3>1 · Describe</h3><p>Each film becomes one text document: genres, director, cast, overview</p></div>
+<x-shape kind="arrow-right" style="width:60px; height:30px; background:#4C8DF6;"></x-shape>
+<div class="stage grow"><h3>2 · Vectorise</h3><p>TF-IDF turns every document into 102,931 weighted numbers</p></div>
+<x-shape kind="arrow-right" style="width:60px; height:30px; background:#4C8DF6;"></x-shape>
+<div class="stage grow"><h3>3 · Model taste</h3><p>Ratings combine the vectors into one vector for the user</p></div>
+<x-shape kind="arrow-right" style="width:60px; height:30px; background:#4C8DF6;"></x-shape>
+<div class="stage grow"><h3>4 · Rank</h3><p>Cosine similarity scores every unseen film against that vector</p></div>
+</div>
+<p class="lead" style="max-width:1560px;">No model is trained and no weights are learned by gradient descent. Steps 2 and 4 are arithmetic; step 3 is a weighted average.</p>
+<aside>Walk the four boxes left to right, then say the surprising part: there is no training loop. People expect machine learning to mean a trained network. Here the intelligence is in the representation, not in a fitted model.</aside>
+</section>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import requests
 
 
@@ -12,6 +13,12 @@ class TMDBError(RuntimeError):
 def usable_url(value) -> str | None:
     """Ignore missing values introduced when local and TMDB rows are combined."""
     return value if isinstance(value, str) and value.startswith("https://") else None
+
+
+def usable_rating(value) -> float | None:
+    """A rating as a number, or None. A film the catalog lacks carries "" here, not NaN."""
+    number = pd.to_numeric(value, errors="coerce")
+    return float(number) if pd.notna(number) and float(number) > 0 else None
 
 
 def choose_trailer(videos: list[dict]) -> str | None:
@@ -62,10 +69,39 @@ class TMDBClient:
             "director": "|".join(item["name"] for item in crew if item.get("job") == "Director"),
             "actors": "|".join(item["name"] for item in cast[:6]),
             "overview": details.get("overview", ""),
+            "tmdb_rating": round(float(details.get("vote_average") or 0), 1) or None,
             "poster_url": f"https://image.tmdb.org/t/p/w500{poster}" if poster else None,
             "trailer_url": choose_trailer(details.get("videos", {}).get("results", [])),
             "tmdb_id": movie["id"],
         }
+
+    def search_movies(self, title: str, limit: int = 15) -> list[dict]:
+        """Several candidates for a title from a single request.
+
+        The search endpoint carries no credits, so these rows are for picking a film, not for
+        scoring one: the chosen film gets its detail call in search_movie.
+        """
+        results = self._get("/search/movie", {"query": title, "include_adult": "false"}).get("results", [])
+        rows = []
+        for movie in results:
+            year = int((movie.get("release_date") or "0000")[:4] or 0)
+            if not year or not movie.get("title"):
+                continue
+            poster = movie.get("poster_path")
+            rows.append({
+                "title": movie["title"],
+                "year": year,
+                "genres": "",
+                "director": "",
+                "actors": "",
+                "overview": movie.get("overview", ""),
+                "tmdb_rating": round(float(movie.get("vote_average") or 0), 1) or None,
+                "poster_url": f"https://image.tmdb.org/t/p/w500{poster}" if poster else None,
+                "tmdb_id": movie["id"],
+            })
+            if len(rows) == limit:
+                break
+        return rows
 
     def discover_movies(self, genre: str | None = None, pages: int = 2) -> list[dict]:
         """Fetch a broad, genre-filterable candidate pool for CineMatch to re-rank."""
@@ -90,6 +126,7 @@ class TMDBClient:
                     "year": int(release[:4] or 0),
                     "genres": "|".join(by_id[value] for value in item.get("genre_ids", []) if value in by_id),
                     "director": "", "actors": "", "overview": item.get("overview", ""),
+                    "tmdb_rating": round(float(item.get("vote_average") or 0), 1) or None,
                     "poster_url": f"https://image.tmdb.org/t/p/w500{poster}" if poster else None,
                     "trailer_url": None, "tmdb_id": item.get("id"),
                 })

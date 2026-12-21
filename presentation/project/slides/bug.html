@@ -1,0 +1,20 @@
+<section id="bug" data-transition="fade">
+<p class="eyebrow">THE BUG THE EXPLANATION FOUND</p>
+<h2 style="font-size:64px;">“Driver” matched more racing films<br>than films with Adam Driver in them</h2>
+<div class="row" style="margin-bottom:36px;">
+<div class="grow">
+<p style="margin-bottom:18px;"><b>The cause.</b> Names were split into ordinary words, so <span style="font-family:'JetBrains Mono',monospace;">driver</span> from <i>Adam Driver</i> was the same feature as “driver” in any getaway-driver plot. <span style="font-family:'JetBrains Mono',monospace;">james</span> was one token across <b>199 unrelated credits</b>.</p>
+<p><b>The fix.</b> Give people their own vocabulary — <span style="font-family:'JetBrains Mono',monospace;">p_adam_driver</span> — so a person can never collide with a word.</p>
+</div>
+<div class="grow" style="max-width:700px;">
+<table class="mono" style="font-size:27px;">
+<tr><th style="width:52%; text-align:left;">tokenisation</th><th style="width:24%; text-align:right;">MAP</th><th style="width:24%; text-align:right;">recall</th></tr>
+<tr><td style="text-align:left;">plain words</td><td style="text-align:right;">0.0797</td><td style="text-align:right;">0.132</td></tr>
+<tr><td style="text-align:left;">whole names only</td><td style="text-align:right;">0.0584</td><td style="text-align:right;">0.121</td></tr>
+<tr><td style="text-align:left;">name + parts, prefixed</td><td style="text-align:right;">0.1096</td><td style="text-align:right;">0.176</td></tr>
+</table>
+</div>
+</div>
+<p class="lead" style="max-width:1620px;"><b style="color:#121821;">+37% MAP.</b> I had tested this once before and concluded the opposite — because that test changed two things at once.</p>
+<aside>This is the slide to be proud of. It shows the explanation view earning its keep: I could read the per-term contributions, so I could see a feature that made no sense. The honest part is admitting the first experiment was badly designed — it compared whole names against split names but changed the collision with overview words at the same time, so it measured two effects and attributed them to one.</aside>
+</section>

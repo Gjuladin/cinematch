@@ -99,6 +99,44 @@ def save_profile(path: str | Path, user_id: int, profile: pd.DataFrame) -> None:
         db.execute("UPDATE users SET profile_json=? WHERE id=?", (json.dumps(payload), user_id))
 
 
+def _same_film(profile: pd.DataFrame, title: str, year) -> pd.Series:
+    years = pd.to_numeric(profile["year"], errors="coerce")
+    return (profile["title"].astype(str).str.casefold().str.strip() == str(title).casefold().strip()) & (years == float(year))
+
+
+def set_entry(profile: pd.DataFrame, title: str, year, *, rating=None, watched=None,
+              watchlist=None) -> pd.DataFrame:
+    """Add or update one film in a profile, returning a new profile.
+
+    Only the arguments given are changed, so rating a film the user already watched does not
+    disturb its other fields. A film marked watched leaves the watchlist, which is how
+    Letterboxd treats it.
+    """
+    result = profile.copy() if not profile.empty else pd.DataFrame(columns=PROFILE_COLUMNS)
+    matches = _same_film(result, title, year) if not result.empty else pd.Series(dtype=bool)
+    if not matches.any():
+        row = {"title": str(title).strip(), "year": int(year), "rating": None,
+               "watched": False, "watchlist": False, "watched_date": ""}
+        result = pd.concat([result, pd.DataFrame([row], columns=PROFILE_COLUMNS)], ignore_index=True)
+        matches = _same_film(result, title, year)
+    if rating is not None:
+        result.loc[matches, "rating"] = float(rating)
+    if watched is not None:
+        result.loc[matches, "watched"] = bool(watched)
+    if watchlist is not None:
+        result.loc[matches, "watchlist"] = bool(watchlist)
+    if result.loc[matches, "watched"].any():
+        result.loc[matches, "watchlist"] = False
+    return result[PROFILE_COLUMNS].reset_index(drop=True)
+
+
+def remove_entry(profile: pd.DataFrame, title: str, year) -> pd.DataFrame:
+    """Drop one film from a profile entirely."""
+    if profile.empty:
+        return profile
+    return profile[~_same_film(profile, title, year)][PROFILE_COLUMNS].reset_index(drop=True)
+
+
 def default_db_path() -> Path:
     configured = os.getenv("CINEMATCH_DB_PATH")
     return Path(configured) if configured else Path(__file__).resolve().parents[1] / "data" / "cinematch.sqlite3"

@@ -1,0 +1,21 @@
+<section id="taste-code" class="dark" data-transition="fade">
+<p class="eyebrow">STEP 3 · MODEL TASTE</p>
+<h2 style="margin-bottom:28px;">Adding the likes, subtracting the dislikes</h2>
+<pre class="code code-sm" style="margin:0;"><span class="k">def</span> <span class="n">_weight</span>(row) -&gt; <span class="k">float</span>:        <span class="c"># 5★ → +1.0, 3★ → 0.0, 1★ → −1.0</span>
+    rating = pd.to_numeric(row.get(<span class="s">"rating"</span>), errors=<span class="s">"coerce"</span>)
+    <span class="k">if</span> pd.notna(rating):
+        <span class="k">return</span> <span class="k">float</span>((rating - <span class="hl">3</span>) / <span class="hl">2</span>)
+    <span class="k">return</span> <span class="hl">0.2</span> <span class="k">if</span> <span class="k">bool</span>(row.get(<span class="s">"watched"</span>, <span class="k">False</span>)) <span class="k">else</span> <span class="hl">0.0</span>
+
+<span class="k">def</span> <span class="n">_preference_vector</span>(catalog, profile, matrix):
+    indices, weights = [], []
+    <span class="k">for</span> _, row <span class="k">in</span> _matched(catalog, profile).iterrows():
+        weight = _weight(row)
+        <span class="k">if</span> weight:
+            indices.append(positions[row[<span class="s">"key"</span>]])
+            weights.append(weight)
+    <span class="c"># Add liked vectors, subtract disliked, then normalise.</span>
+    <span class="k">return</span> matrix[indices].multiply(weights[:, <span class="k">None</span>]).sum(axis=<span class="hl">0</span>) \
+           / <span class="k">sum</span>(<span class="k">abs</span>(w) <span class="k">for</span> w <span class="k">in</span> weights)</pre>
+<aside>One pass over the rated films. No training loop and no gradient descent — the learning is a weighted sum. If asked where the learning happens: the ratings choose the weights, the weights decide the direction of the vector, and that vector is the model. It updates the instant a rating changes, which is why the app never retrains.</aside>
+</section>

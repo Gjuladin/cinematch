@@ -1,0 +1,16 @@
+<section id="evaluation" class="dark" data-transition="fade">
+<p class="eyebrow">EVALUATION</p>
+<h2>No test set, so I built one</h2>
+<p class="lead" style="margin-bottom:44px; max-width:1560px;">Leave-one-out cross-validation. Repeat for every film rated 4★ or more — <b style="color:#F6F7F4;">91 queries</b>.</p>
+<div class="row" style="align-items:center; gap:18px;">
+<div class="card grow" style="text-align:center;"><h3>1 · Hide</h3><p>Remove one liked film from the profile</p></div>
+<x-shape kind="arrow-right" style="width:56px; height:28px; background:#4C8DF6;"></x-shape>
+<div class="card grow" style="text-align:center;"><h3>2 · Rebuild</h3><p>Compute the taste vector from the other 397</p></div>
+<x-shape kind="arrow-right" style="width:56px; height:28px; background:#4C8DF6;"></x-shape>
+<div class="card grow" style="text-align:center;"><h3>3 · Rank</h3><p>Score all 2,410 films</p></div>
+<x-shape kind="arrow-right" style="width:56px; height:28px; background:#4C8DF6;"></x-shape>
+<div class="card grow" style="text-align:center;"><h3>4 · Check</h3><p>What position did the hidden film come back at?</p></div>
+</div>
+<p class="caption" style="margin-top:40px;">If the model has learned anything, the film it never saw should come back near the top.</p>
+<aside>The key idea: I already know the answer for a film the user rated highly, so hiding it creates a labelled test case for free. One relevant document per query, which is what makes the metrics on the next slide behave the way they do.</aside>
+</section>
