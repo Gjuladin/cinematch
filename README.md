@@ -1,148 +1,134 @@
 # CineMatch
 
-**Find your next favorite film from the movies you already love.** CineMatch is a local Streamlit app that reads your Letterboxd export, builds a content profile from your ratings and viewing history, and ranks unseen films with TF-IDF and cosine similarity. Its dark interface includes poster images, a watchlist queue, taste summary, and two-person comparison. A TMDB read access token adds official posters, current descriptions, credits, and trailer links.
+**A content-based film recommender, built and then measured.** CineMatch reads a Letterboxd export, turns 2,410 films into TF-IDF vectors over their genres, credits and plot summaries, builds one vector representing a person's taste from their ratings, and ranks everything unseen by cosine similarity to it.
 
-Create a local CineMatch account to keep your Letterboxd history and watchlist between visits. **Keep me signed in** remembers your login on this browser for 30 days; signing out revokes that session. Passwords are stored as salted PBKDF2 hashes; imported movie data lives in `data/cinematch.sqlite3` on this device. The database is ignored by Git. This local account system is intended for a single-device personal app, not a public multi-user deployment.
+The interesting part is not the ranking. It is that every score can be taken apart into the films and the individual words that produced it — which is how two real feature-engineering faults were found and fixed, one of them worth **+37% MAP**.
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white) ![License](https://img.shields.io/badge/License-MIT-green)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white) ![Streamlit](https://img.shields.io/badge/Streamlit-1.68-FF4B4B?logo=streamlit&logoColor=white) ![React Native](https://img.shields.io/badge/React%20Native-Expo%2058-000020?logo=expo&logoColor=white) ![Tests](https://img.shields.io/badge/tests-43%20passing-green) ![License](https://img.shields.io/badge/License-MIT-green)
+
+---
+
+## How it works
+
+| step | what happens |
+|---|---|
+| **1 · Describe** | Each film becomes one text document. Genres are repeated 4×, the director 3×, the cast 2×, the overview once — repetition raises term frequency, so genres outweigh plot words. |
+| **2 · Vectorise** | `TfidfVectorizer` with English stop words and bigrams. Result: a sparse **2,410 × 102,931** matrix. A word scores high only if it is frequent in *this* film and rare across the rest. |
+| **3 · Model taste** | Ratings are centred on 3 stars: 5★ → +1.0, 3★ → 0, 1★ → −1.0, watched-but-unrated → +0.2. Liked vectors are added, disliked ones **subtracted**, then divided by total absolute weight. This is the Rocchio algorithm — a nearest-centroid model with relevance feedback. |
+| **4 · Rank** | Cosine similarity against that vector. Cosine rather than Euclidean distance because a long plot summary makes a longer vector, and distance would measure how much text TMDB happens to have rather than similarity. |
+
+No model is trained and no weights are learned by gradient descent. Ranking all 2,410 films takes **0.26 s**.
+
+## Does it actually work?
+
+There is no labelled test set, so one is built by **leave-one-out cross-validation**: hide a film the user rated 4★ or better, rebuild the taste vector from the remaining 397, rank the whole catalogue, and record what position the hidden film comes back at.
+
+Measured on a personal 398-film Letterboxd library — **not in this repository**, since it is private data:
+
+| metric | value | note |
+|---|---|---|
+| queries | 91 | one held-out liked film each |
+| coverage | 0.664 | the rest are not in the catalogue at all |
+| recall@10 | **0.176** | hidden film reached the top 10 of 2,410 |
+| precision@10 | 0.018 | ceiling is 0.100 — one relevant film per query |
+| **MAP** | **0.1096** | with one relevant document, average precision is 1/rank |
+| MAP by chance | 0.0035 | so **31× better than random** |
+
+```bash
+python -m cinematch.evaluate   # runs on the bundled sample profile: 5 queries, not 91
+```
+
+That command uses `data/` sample files so it runs for anyone cloning the repo. Five queries is a smoke test of the pipeline, not evidence — the table above needs a real library to reproduce.
+
+**Honest caveat:** the field weights `(4, 3, 2)` were chosen by grid search over the same leave-one-out run that reports this MAP. That is mild data leakage, so 0.1096 is optimistic; nested cross-validation is the correct fix. One user and 91 queries also means no significance test, and the real bar is a popularity baseline, which has not been run.
+
+## Two faults the explanation view exposed
+
+Because the per-term contributions are visible in the UI, features that make no sense can be *read* rather than guessed at.
+
+**1. People were colliding with ordinary words.** Names were split into plain tokens, so `driver` from *Adam Driver* was the same feature as the "driver" of a getaway-driver plot — and it matched more racing films than films he is actually in. `james` was one token spanning **199 unrelated credits**. Person tokens are now namespaced (`p_adam_driver`), with the whole name and its parts both emitted:
+
+| tokenisation | MAP | recall@10 |
+|---|---|---|
+| plain words | 0.0797 | 0.132 |
+| whole names only | 0.0584 | 0.121 |
+| **namespaced name + parts** | **0.1096** | **0.176** |
+
+An earlier test had concluded the opposite, because it changed two variables at once — name granularity *and* collision with the overview vocabulary. Separating them reversed the result.
+
+**2. Films TMDB knew least about scored highest.** The TMDB discover endpoint returns no credits, so a candidate's entire document was its genres. Genres carry 4× weight, so a bare record pointed almost exactly at a genre-heavy taste and ranked near the top of the whole catalogue. Candidates are now enriched with their credits before ranking; one test film fell from rank 1 to rank 139.
 
 ## Quick start
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/Gjuladin/cinematch
 cd cinematch
 python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env           # add a TMDB token, optional
 streamlit run app.py
 ```
 
-Open the local URL printed by Streamlit, normally `http://localhost:8501`. Create an account, then import your Letterboxd export in the sidebar. The profile is stored in a local SQLite database and used to personalize recommendations. To deploy on a hosted service, remove the `address` setting from `.streamlit/config.toml` so the host can provide its network binding.
+Opens at `http://localhost:8501`. Create an account, then import a Letterboxd export in the sidebar — or pick **Sample profile** to try it with no data of your own.
 
-### TMDB setup
+### TMDB token (optional)
 
-1. Create a TMDB account and get an **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api).
-2. Put it in `.env`:
+Get an **API Read Access Token** from [TMDB API settings](https://www.themoviedb.org/settings/api) and put it in `.env`:
 
-   ```dotenv
-   TMDB_READ_ACCESS_TOKEN=your_read_access_token
-   ```
-
-3. Restart Streamlit. CineMatch will fetch posters, descriptions, credits and YouTube trailer links when TMDB has them. It also enriches imported watched or rated titles missing from the bundled catalog, up to 30 films per session. Without a token, CineMatch looks up matching film article images through [Wikipedia's page-image API](https://www.mediawiki.org/wiki/API:Pageimages). A title card appears when no matching image is available.
-
-The token stays in your local `.env`, which Git ignores. CineMatch makes read-only requests to TMDB. [TMDB documents its search → details flow](https://developer.themoviedb.org/docs/search-and-query-for-details), [image URLs](https://developer.themoviedb.org/docs/image-basics), and [combined detail requests](https://developer.themoviedb.org/docs/append-to-response).
-
-## Import your films
-
-In the sidebar select **Import Letterboxd files**, then upload either. Open **My movies** to browse the saved library, switch between all movies, watched films and watchlist, and see favorite genres, directors and actors.
-
-- Your complete Letterboxd account **ZIP export**. CineMatch reads `ratings.csv`, `watched.csv`, `diary.csv`, and `watchlist.csv` within it.
-- One or more separate **CSV files**, such as `ratings.csv` and `watchlist.csv`. A CSV must contain a `Name` column; `Year`, `Rating`, and `Date` are read when present.
-
-Get the ZIP from Letterboxd account settings. [Letterboxd describes the export as a ZIP of CSV documents](https://support.letterboxd.com/hc/en-us/articles/15179196880911-Can-I-get-a-copy-of-my-account-data). Ratings are expected on Letterboxd's 0.5–5 star scale. CineMatch merges duplicate films across files; a watched or rated film is not suggested again. Unmatched titles remain visible in **Your taste**; TMDB enrichment lets them contribute to matching when a token is configured.
-
-The app limits uploads to 20 MB and relevant uncompressed ZIP content to 50 MB. When artwork is shown, CineMatch sends the film title and year to Wikipedia's public API, or to TMDB when configured; it does not send the whole export. Imported profile rows are saved to a local SQLite database for the signed-in account. If you host CineMatch publicly, the server operator controls that hosting environment; use your own machine for private exports.
-
-## What the recommendations mean
-
-The recommendation model is the core of CineMatch. Discover fetches a broader TMDB candidate pool (applying the selected genre filter there), merges it with the local catalog, and ranks those candidates against your history. TMDB popularity only helps supply a useful candidate pool; the final personalized ordering comes from the model. Each film is represented by its genres, director, actors and overview. CineMatch builds a [Scikit-learn TF-IDF](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfVectorizer.html) vector for each film and compares vectors with cosine similarity. Genres receive the strongest emphasis, followed by directors, actors and plot. Your ratings weight the film vectors into a personal taste profile: high ratings pull suggestions toward related films; low ratings push them away; an unrated watched film provides a small positive signal. Films already watched or rated are excluded. The discovery screen displays how many history films match the catalog and contribute to the model. **Watchlist** applies the same scoring only to unseen films on your list.
-
-A search box at the top of every screen looks through the local catalog first and then TMDB, so any film can be found, opened, rated, added to the watchlist or removed. Selecting any poster opens that film's own page, which decomposes its score: the rated films that contributed most of it (each contribution is your rating's weight times the cosine similarity), the individual TF-IDF terms the similarity is summed over, what the film shares with those neighbours, and anything you rated below 3 stars that pushed the score down.
-
-**Your taste** counts favorite genres, directors and actors from positively weighted films. **Compare tastes** takes a second export, calculates cosine similarity between two preference vectors, and shows films both people rated at least four stars. The percentage is a content-based match indicator, not a calibrated probability of agreement. Empty profiles get a neutral catalog order until ratings are supplied.
-
-Watchlist titles outside the local catalog remain visible in **Watchlist** with a metadata-needed label. Use **Show entire watchlist** to see every imported title. These entries cannot receive a tailored match score until metadata is available.
-
-## Build the catalog
-
-`data/movies.csv` holds the films CineMatch ranks. Rebuild it from TMDB (needs `TMDB_READ_ACCESS_TOKEN`):
-
-```bash
-python -m cinematch.catalog --pages 150 --out data/movies.csv
+```dotenv
+TMDB_READ_ACCESS_TOKEN=your_read_access_token
 ```
 
-Each discover page supplies 20 popular films with at least 100 votes, and every film costs one more call for its director and cast, so 150 pages take a few minutes and yield roughly 2,400 unique films. The original 40-film demo catalog is kept at `data/movies_demo.csv`.
+With it: posters, current descriptions, credits, trailers, and films fetched on demand when they are missing from the catalogue. Without it, posters fall back to [Wikipedia page images](https://www.mediawiki.org/wiki/API:Pageimages). The token stays in `.env`, which Git ignores.
 
-## Measure the recommendations
+## Three clients, one model
 
-```bash
-python -m cinematch.evaluate          # precision@k, recall@k and MAP on the sample profile
-python -m cinematch.evaluate --grid   # also search the field weights (slow)
+```text
+app.py                  Streamlit web app
+cinematch/api.py        FastAPI service — the same model over HTTP
+mobile/                 Expo / React Native client
 ```
 
-Each highly rated film is hidden in turn and the model is asked to rank it back from the whole catalog, which is leave-one-out cross-validation. Because each query has exactly one relevant film, average precision is `1/rank` and precision@k cannot exceed `1/k`; read recall@k and MAP instead. A liked film the catalog does not contain cannot be ranked at all, so it is excluded from the queries and reported as `coverage`.
-
-On the 2,410-film catalog, against a chance MAP of 0.0035:
-
-| profile | queries | coverage | recall@10 | MAP |
-| --- | --- | --- | --- | --- |
-| bundled sample (6 sci-fi films) | 5 | 1.000 | 0.600 | 0.433 |
-| a real 398-film Letterboxd history | 91 | 0.664 | 0.110 | 0.071 |
-
-The sample profile flatters the model: six films of one genre are trivially coherent. A real history of several hundred films across many genres averages into a centroid that resembles "a generally popular film", and the recommendations drift toward blockbusters. Trust the second row. Five queries is also far too few to tune on — the same grid search picks different "best" field weights on the small and large catalogs, which is why the defaults stay put.
-
-## Test and develop
+The phone app does no machine learning. It calls the Python service, which shares the web app's accounts, session tokens and SQLite database, so a rating made in one shows up in the other. Run both:
 
 ```bash
-python -m pytest -q
-streamlit run app.py
+python -m cinematch.api                      # port 8000
+cd mobile && npx expo start                  # scan the QR with Expo Go
 ```
 
-Tests cover ZIP and CSV normalization, invalid inputs, recommendation ranking and watchlist filtering, taste comparison, TMDB and Wikipedia response handling, and a Streamlit smoke test. Network responses are represented by fake HTTP sessions in tests, so no key or network is needed to run them.
+The phone finds the service through Expo's `hostUri`, so it works on a real device without hardcoding an IP.
 
 ## Project layout
 
 ```text
 app.py                  Streamlit pages and UI
-cinematch/imports.py    Letterboxd ZIP/CSV parsing and merging
-cinematch/accounts.py   Local accounts and SQLite profile persistence
-cinematch/posters.py    Wikipedia poster lookup when no TMDB token is set
-cinematch/recommend.py  TF-IDF ranking and taste comparison
-cinematch/evaluate.py   Offline precision@k, recall@k, MAP and weight search
+cinematch/recommend.py  TF-IDF ranking, taste vector, per-term explanations
+cinematch/evaluate.py   Leave-one-out, precision@k, recall@k, MAP, grid search
+cinematch/accounts.py   Accounts and SQLite persistence (PBKDF2, 310k iterations)
+cinematch/imports.py    Letterboxd ZIP/CSV parsing
 cinematch/catalog.py    Builds data/movies.csv from TMDB
-cinematch/tmdb.py       TMDB metadata client
-data/                   Curated demo catalog and sample exports
-tests/                  Automated tests
-.streamlit/config.toml  Theme
+cinematch/tmdb.py       TMDB client
+cinematch/posters.py    Wikipedia fallback artwork
+mobile/                 Expo client — tab navigation, auth, FlatList grids
+presentation/           Slide source explaining the model
+tests/                  43 tests
+```
+
+```bash
+python -m pytest tests -q
+python -m cinematch.catalog --pages 60 --min-votes 500   # rebuild the catalogue
 ```
 
 ## Limitations
 
-- The catalog is built from TMDB popularity, so it leans recent and mainstream; obscure and older films are underrepresented. Rebuild it with different `--pages` or `--min-votes` for a different pool.
-- The evaluation runs on one sample profile with five usable queries. Treat the reported numbers as a smoke test of the pipeline, not as evidence that one model beats another.
-- An imported title that is absent from the catalog contributes to recommendation vectors only after TMDB resolves it. Film matching uses title and year, or title alone when the export omits the year.
-- Trailer links depend on TMDB listing an available YouTube trailer. Wikipedia artwork requires an internet connection, and some film articles have no suitable image. Poster thumbnails may have separate copyright restrictions; CineMatch links to their source articles and does not bundle image files.
+- **Catalogue coverage is the binding constraint.** It is built from TMDB popularity, so it leans recent and mainstream. 37% of one real 398-film library is missing, and a film outside it can only be scored after TMDB resolves it on demand.
+- **Sparse metadata still inflates scores.** Fixing the discover endpoint closed the path that was *creating* bare records, but any catalogue film with thin credits keeps the same unearned advantage. Penalising short documents is the real fix.
+- **Accounts are built for a single-device personal app**, not a public multi-user deployment. Passwords are salted PBKDF2 hashes in a local SQLite file that Git ignores.
+- **Evaluation rests on one person's library.** Nothing here generalises without more users.
 
-Movie data and imagery are provided by TMDB when configured. Fallback artwork links to Wikipedia articles. CineMatch is not endorsed or certified by TMDB. Letterboxd is a trademark of its respective owner; this app is an independent project.
+Film data and imagery come from TMDB when configured; fallback artwork links to Wikipedia. CineMatch is not endorsed or certified by TMDB. Letterboxd is a trademark of its owner; this is an independent project.
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
-
-## The phone app
-
-`mobile/` is an Expo (React Native) client for the same recommender. It does no
-machine learning of its own: scikit-learn has no React Native equivalent, and a
-second TF-IDF implementation in JavaScript would be a second model to keep
-honest. Instead `cinematch/api.py` puts the existing model behind HTTP and the
-phone calls it.
-
-Start the API and the app in two terminals:
-
-```
-.venv/bin/python -m cinematch.api
-cd mobile && npx expo start
-```
-
-Scan the QR code with Expo Go. The phone and the computer must be on the same
-network. The app works out the computer's address from the URL Expo served the
-bundle from, so a changed IP needs no edit; `localhost` would point the phone at
-itself.
-
-Sign in, register and sign out all work on the phone, against the same accounts
-and the same SQLite database as the web app: `cinematch/api.py` reuses the session
-tokens `cinematch/accounts.py` already issues, so an account made on either one
-works on the other. Every endpoint except register and login needs a token, and
-the phone keeps its token in the device keychain so signing in survives a
-restart.
