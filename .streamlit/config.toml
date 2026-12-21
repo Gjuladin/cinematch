@@ -8,7 +8,9 @@ font = "sans serif"
 
 [server]
 maxUploadSize = 20
-address = "localhost"
+# No `address` here on purpose: pinning it to localhost stops a host from binding the
+# port, so Streamlit Community Cloud serves nothing. Locally it then listens on every
+# interface, which also lets a phone on the same network open it.
 
 [browser]
 gatherUsageStats = false

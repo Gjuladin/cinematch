@@ -120,6 +120,16 @@ python -m pytest tests -q
 python -m cinematch.catalog --pages 60 --min-votes 500   # rebuild the catalogue
 ```
 
+## Deploying it
+
+[Streamlit Community Cloud](https://share.streamlit.io) hosts it free from this repository: point it at `app.py` on `main`, and paste the TMDB token into **Advanced settings → Secrets** as
+
+```toml
+TMDB_READ_ACCESS_TOKEN = "your_read_access_token"
+```
+
+Two things to know about any free host. The filesystem is **ephemeral**, so `data/cinematch.sqlite3` is wiped on every redeploy and sleep — accounts created on a hosted copy do not survive, which is why the **Sample profile** exists. And the app sleeps when idle, so the first visit after a quiet spell pays the cold start.
+
 ## Limitations
 
 - **Catalogue coverage is the binding constraint.** It is built from TMDB popularity, so it leans recent and mainstream. 37% of one real 398-film library is missing, and a film outside it can only be scored after TMDB resolves it on demand.
